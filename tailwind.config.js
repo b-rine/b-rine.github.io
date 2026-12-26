@@ -24,7 +24,25 @@ module.exports = {
                 'tool-gitlab': '#fc6d26',
                 'tool-gstreamer': '#ed5c5a',
                 'tool-bazel': '#43a047',
-                'tool-hardware': '#e0e0e0'
+                'tool-hardware': '#e0e0e0',
+                // brand hues at 40% over zinc-400
+                'tag-kafka': '#bfbfc6',
+                'tag-fastapi': '#61a8a6',
+                'tag-websocket': '#9499c9',
+                'tag-javascript': '#c1b886',
+                'tag-webgl': '#c77f92',
+                'tag-cpp': '#96a9c4',
+                'tag-mpi': '#929bb6',
+                'tag-java': '#c7a375',
+                'tag-spring': '#73a081',
+                'tag-angular': '#c188a0',
+                'tag-h2': '#8599c6',
+                'tag-react': '#87b8ca',
+                'tag-triton': '#90ab66',
+                'tag-qdrant': '#c78195',
+                'tag-postgresql': '#8596a9',
+                'tag-grafana': '#c28a66',
+                'tag-docker': '#6f9dc5'
             }
         }
     }
