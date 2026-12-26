@@ -18,7 +18,6 @@ function initThreeJS() {
     renderer = new THREE.WebGLRenderer({ 
         alpha: true, 
         antialias: true,
-        powerPreference: "high-performance",
         stencil: false,
         depth: false
     });
@@ -38,14 +37,6 @@ function initThreeJS() {
     
     cube = new THREE.Mesh(geometry, material);
     scene.add(cube);
-    
-    // Add some lighting for better visual effect
-    const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
-    scene.add(ambientLight);
-    
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(1, 1, 1);
-    scene.add(directionalLight);
 }
 
 // Handle mouse movement
@@ -75,25 +66,56 @@ function updateCubeTarget(clientX, clientY) {
     targetY = mouseY * 0.5;
 }
 
-// Animation loop
-function animate() {
-    // Smooth interpolation towards target position
-    cube.rotation.x += (targetY - cube.rotation.x) * 0.05;
-    cube.rotation.y += (targetX - cube.rotation.y) * 0.05;
-    
-    // Add continuous rotation for visual interest
-    cube.rotation.z += 0.01;
-    
-    // Slight pulsing effect
-    const scale = 1 + Math.sin(Date.now() * 0.001) * 0.1;
+function drawCube(now) {
+    const scale = 1 + Math.sin(now * 0.001) * 0.1;
     cube.scale.set(scale, scale, scale);
-    
-    // Color shifting effect
-    const time = Date.now() * 0.001;
-    cube.material.color.setHSL((time * 0.1) % 1, 0.3, 0.6);
-    
+    cube.material.color.setHSL((now * 0.0001) % 1, 0.3, 0.6);
     renderer.render(scene, camera);
-    requestAnimationFrame(animate);
+}
+
+let frame = 0;
+let lastFrame = 0;
+
+function animate(time) {
+    // Frame-rate independent: one step is a 60 Hz frame.
+    const steps = Math.min(time - lastFrame, 50) / (1000 / 60);
+    const ease = 1 - Math.pow(0.95, steps);
+    lastFrame = time;
+
+    cube.rotation.x += (targetY - cube.rotation.x) * ease;
+    cube.rotation.y += (targetX - cube.rotation.y) * ease;
+    cube.rotation.z += 0.01 * steps;
+
+    drawCube(Date.now());
+    frame = requestAnimationFrame(animate);
+}
+
+// Animate only while the cube is on screen and motion is welcome.
+function initCubeMotion() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let onScreen = true;
+
+    function update() {
+        cancelAnimationFrame(frame);
+        if (reduced.matches) {
+            cube.rotation.set(0.4, 0.6, 0);
+            drawCube(0);
+        } else if (onScreen) {
+            lastFrame = performance.now();
+            frame = requestAnimationFrame(animate);
+        }
+    }
+
+    new IntersectionObserver(entries => {
+        onScreen = entries[entries.length - 1].isIntersecting;
+        update();
+    }).observe(document.getElementById('threejs-container'));
+    reduced.addEventListener('change', update);
+    window.addEventListener('resize', () => {
+        onWindowResize();
+        if (reduced.matches) drawCube(0);
+    });
+    update();
 }
 
 // Handle window resize
@@ -109,10 +131,9 @@ function onWindowResize() {
 document.addEventListener('DOMContentLoaded', function() {
     try {
         initThreeJS();
-        animate();
+        initCubeMotion();
         document.addEventListener('mousemove', onMouseMove);
         document.addEventListener('touchmove', onTouchMove, { passive: true });
-        window.addEventListener('resize', onWindowResize);
     } catch (error) {
         console.warn('Could not start the 3D cube', error);
     }

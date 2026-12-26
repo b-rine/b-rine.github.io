@@ -24,7 +24,7 @@ function loadPage() {
 
 test('touch tracking follows viewport changes without cancelling scrolling', () => {
     const { page, listeners, start } = loadPage();
-    page.initThreeJS = page.animate = () => {};
+    page.initThreeJS = page.initCubeMotion = () => {};
     page.window.innerWidth = 390;
     start();
     const { handler, options } = listeners.touchmove;
