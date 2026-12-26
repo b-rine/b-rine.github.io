@@ -36,6 +36,17 @@ test('the box follows the cube and stays off the name', async ({ page }) => {
     expect(beside || below).toBe(true);
 });
 
+test('the box is right when the page starts hidden', async ({ page }) => {
+    await page.route('**/frame', route => route.fulfill({
+        contentType: 'text/html', body: '<iframe src="/" style="display:none;width:390px;height:700px"></iframe>'
+    }));
+    await page.goto('frame');
+    await page.waitForTimeout(1000);
+    await page.locator('iframe').evaluate(frame => { frame.style.display = 'block'; });
+    const box = page.locator('iframe').contentFrame().locator('.tracker');
+    await expect.poll(async () => (await box.boundingBox())?.width ?? 0).toBeGreaterThan(60);
+});
+
 test('reduced motion keeps the cube still', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('');

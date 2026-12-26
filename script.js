@@ -28,6 +28,7 @@ function initThreeJS() {
 
     tracker = document.createElement('div');
     tracker.className = 'tracker';
+    tracker.hidden = true;
     tracker.setAttribute('aria-hidden', 'true');
     tracker.innerHTML = '<i></i><i></i><i></i><i></i><span>cube</span>';
     container.appendChild(tracker);
@@ -89,6 +90,13 @@ let box = null;
 
 // The box follows the cube; ease 1 snaps it into place.
 function drawCube(ease) {
+    // A page that loads hidden has no size, and its numbers would never recover.
+    const { offsetWidth, offsetHeight } = renderer.domElement;
+    tracker.hidden = !offsetWidth || !offsetHeight || !(camera.aspect > 0);
+    if (tracker.hidden) {
+        box = null;
+        return;
+    }
     renderer.render(scene, camera);
     const bounds = cubeBounds();
     box = box ? box.map((edge, i) => edge + (bounds[i] - edge) * ease) : bounds;
@@ -174,6 +182,7 @@ function initCubeMotion() {
 // Handle window resize
 function onWindowResize() {
     const container = document.getElementById('threejs-container');
+    if (!container.offsetWidth || !container.offsetHeight) return;
     camera.aspect = container.offsetWidth / container.offsetHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(container.offsetWidth, container.offsetHeight);
