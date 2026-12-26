@@ -55,8 +55,7 @@ function onMouseMove(event) {
 
 // Handle touch movement (only for desktop/tablet)
 function onTouchMove(event) {
-    event.preventDefault(); // Prevent scrolling
-    if (event.touches.length > 0) {
+    if (window.innerWidth >= 768 && event.touches.length > 0) {
         updateCubeTarget(event.touches[0].clientX, event.touches[0].clientY);
     }
 }
@@ -78,8 +77,6 @@ function updateCubeTarget(clientX, clientY) {
 
 // Animation loop
 function animate() {
-    requestAnimationFrame(animate);
-    
     // Smooth interpolation towards target position
     cube.rotation.x += (targetY - cube.rotation.x) * 0.05;
     cube.rotation.y += (targetX - cube.rotation.y) * 0.05;
@@ -96,6 +93,7 @@ function animate() {
     cube.material.color.setHSL((time * 0.1) % 1, 0.3, 0.6);
     
     renderer.render(scene, camera);
+    requestAnimationFrame(animate);
 }
 
 // Handle window resize
@@ -116,18 +114,15 @@ function smoothScroll(target) {
 
 // Initialize everything when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
-    initThreeJS();
-    animate();
-    
-    // Add event listeners
-    document.addEventListener('mousemove', onMouseMove);
-    
-    // Only add touch events on larger screens (desktop/tablet)
-    if (window.innerWidth >= 768) {
-        document.addEventListener('touchmove', onTouchMove, { passive: false });
+    try {
+        initThreeJS();
+        animate();
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('touchmove', onTouchMove, { passive: true });
+        window.addEventListener('resize', onWindowResize);
+    } catch (error) {
+        console.warn('Could not start the 3D cube', error);
     }
-    
-    window.addEventListener('resize', onWindowResize);
 
     initSectionFadeIn();
     initNavHighlight();
