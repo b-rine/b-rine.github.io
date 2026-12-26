@@ -221,22 +221,33 @@ function initNavHighlight() {
         });
     };
 
-    // The callback only receives entries that changed, so keep the full set.
-    const inView = new Set();
+    // One pixel more than the sections' scroll margin, or the section that
+    // ends where the target starts would still count as in view.
+    const bandTop = 65;
 
-    const observer = new IntersectionObserver(function (entries) {
-        entries.forEach(entry => inView[entry.isIntersecting ? 'add' : 'delete'](entry.target));
-        const topmost = [...inView].sort((a, b) =>
-            a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-        setActive(topmost ? '#' + topmost.id : null);
-    }, {
-        threshold: 0,
-        // One pixel more than the sections' scroll margin, or the section that
-        // ends where the target starts would still count as in view.
-        rootMargin: '-65px 0px -60% 0px'
-    });
+    function update() {
+        const root = document.documentElement;
+        const atBottom = window.scrollY > 0 &&
+            window.innerHeight + window.scrollY >= root.scrollHeight - 2;
+        // The last sections may be too short to ever scroll up into the band.
+        const stuck = sections.filter(section => section.getBoundingClientRect().top > bandTop);
+        if (atBottom && stuck.length) {
+            const chosen = stuck.find(section => '#' + section.id === window.location.hash);
+            setActive('#' + (chosen || stuck[stuck.length - 1]).id);
+            return;
+        }
 
-    sections.forEach(section => observer.observe(section));
+        const current = sections.find(section => {
+            const { top, bottom } = section.getBoundingClientRect();
+            return bottom > bandTop && top < window.innerHeight * 0.4;
+        });
+        setActive(current ? '#' + current.id : null);
+    }
+
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    window.addEventListener('hashchange', update);
+    update();
 }
 
 // Fade sections in as they scroll into view. The hidden state is added here
