@@ -57,11 +57,14 @@ jobs:
           echo "Wrote data/github-activity.json:"
           cat data/github-activity.json
 
-      # Cloudflare lets browsers keep these for 4 hours, so each deploy needs new URLs.
+      # Cloudflare caches these for 4 hours, so their URLs change with their contents.
       - name: Version script and stylesheet URLs
         run: |
-          sed -i -E "s#\./(script\.js|styles\.css)\"#./\1?v=${GITHUB_SHA::8}\"#" index.html
-          [ "$(grep -c "?v=${GITHUB_SHA::8}\"" index.html)" -eq 2 ]
+          for file in script.js styles.css; do
+            hash=$(sha256sum "$file" | cut -c1-12)
+            sed -i "s#\./$file\"#./$file?v=$hash\"#" index.html
+            grep -q "$file?v=$hash\"" index.html
+          done
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
