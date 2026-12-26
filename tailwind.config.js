@@ -7,7 +7,7 @@ module.exports = {
             },
             colors: {
                 'company': '#a855f7',
-                'company-hover': '#9333ea',
+                'company-hover': '#c084fc',
                 'school': '#e0800D',
                 'school-hover': '#ff8c1a',
                 'tech-perception': '#06b6d4',
