@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, browser: chromium }
+          - { project: firefox, browser: firefox, args: --headed }
+          - { project: webkit, browser: webkit }
+          - { project: iphone, browser: webkit }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # Headless Firefox has no WebGL on these runners, so it gets a virtual screen.
+      - run: xvfb-run npm run test:browser -- --project=${{ matrix.project }} ${{ matrix.args }}
