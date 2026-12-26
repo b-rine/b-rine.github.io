@@ -37,7 +37,7 @@ module.exports = {
                 'tag-h2': '#5b8def',
                 'tag-react': '#61dafb',
                 'tag-triton': '#76b900',
-                'tag-qdrant': '#dc244c',
+                'tag-qdrant': '#ff5275',
                 'tag-postgresql': '#5c85a7',
                 'tag-grafana': '#f46800',
                 'tag-docker': '#2496ed'
