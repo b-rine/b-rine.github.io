@@ -84,6 +84,35 @@
             }
         }
 
+        .tracker {
+            position: absolute;
+            left: 0;
+            top: 0;
+            color: #06b6d4;
+            pointer-events: none;
+        }
+
+        .tracker i {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 0 solid currentColor;
+        }
+
+        .tracker i:nth-child(1) { left: 0; top: 0; border-width: 1.5px 0 0 1.5px; }
+        .tracker i:nth-child(2) { right: 0; top: 0; border-width: 1.5px 1.5px 0 0; }
+        .tracker i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 1.5px 1.5px; }
+        .tracker i:nth-child(4) { right: 0; bottom: 0; border-width: 0 1.5px 1.5px 0; }
+
+        .tracker span {
+            position: absolute;
+            left: 0;
+            top: -22px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 16px;
+        }
+
         @media print {
             body, body * {
                 color: #000 !important;

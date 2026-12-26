@@ -1,5 +1,5 @@
 // ThreeJS Scene Setup
-let scene, camera, renderer, cube;
+let scene, camera, renderer, cube, tracker;
 let mouseX = 0, mouseY = 0;
 let targetX = 0, targetY = 0;
 
@@ -25,17 +25,17 @@ function initThreeJS() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Limit pixel ratio for performance
     renderer.setClearColor(0x000000, 0); // Transparent background
     container.appendChild(renderer.domElement);
+
+    tracker = document.createElement('div');
+    tracker.className = 'tracker';
+    tracker.setAttribute('aria-hidden', 'true');
+    tracker.innerHTML = '<i></i><i></i><i></i><i></i><span>cube</span>';
+    container.appendChild(tracker);
     
-    // Create cube geometry and material
-    const geometry = new THREE.BoxGeometry(2, 2, 2);
-    const material = new THREE.MeshBasicMaterial({ 
-        color: 0x71717a,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.9
-    });
-    
-    cube = new THREE.Mesh(geometry, material);
+    cube = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)),
+        new THREE.LineBasicMaterial({ color: 0xd4d4d8 })
+    );
     scene.add(cube);
 }
 
@@ -66,27 +66,54 @@ function updateCubeTarget(clientX, clientY) {
     targetY = mouseY * 0.5;
 }
 
-function drawCube(now) {
-    const scale = 1 + Math.sin(now * 0.001) * 0.1;
-    cube.scale.set(scale, scale, scale);
-    cube.material.color.setHSL((now * 0.0001) % 1, 0.3, 0.6);
+const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
+
+// Bounds of the cube's projected corners, in container pixels.
+function cubeBounds() {
+    const { offsetWidth: width, offsetHeight: height } = renderer.domElement;
+    const margin = 10;
+    const xs = [], ys = [];
+    cube.updateMatrixWorld();
+    for (let i = 0; i < 8; i++) {
+        const corner = new THREE.Vector3(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1)
+            .applyMatrix4(cube.matrixWorld)
+            .project(camera);
+        xs.push((corner.x + 1) * width / 2);
+        ys.push((1 - corner.y) * height / 2);
+    }
+    return [Math.min(...xs) - margin, Math.min(...ys) - margin,
+        Math.max(...xs) + margin, Math.max(...ys) + margin];
+}
+
+let box = null;
+
+// The box follows the cube; ease 1 snaps it into place.
+function drawCube(ease) {
     renderer.render(scene, camera);
+    const bounds = cubeBounds();
+    box = box ? box.map((edge, i) => edge + (bounds[i] - edge) * ease) : bounds;
+    tracker.style.transform = `translate(${box[0]}px, ${box[1]}px)`;
+    tracker.style.width = `${box[2] - box[0]}px`;
+    tracker.style.height = `${box[3] - box[1]}px`;
 }
 
 let frame = 0;
 let lastFrame = 0;
+let clock = 0;
+let pullX = 0, pullY = 0;
 
 function animate(time) {
-    // Frame-rate independent: one step is a 60 Hz frame.
-    const steps = Math.min(time - lastFrame, 50) / (1000 / 60);
-    const ease = 1 - Math.pow(0.95, steps);
+    const elapsed = Math.min(time - lastFrame, 50) / 1000;
+    const pull = 1 - Math.exp(-5 * elapsed);
     lastFrame = time;
+    clock += elapsed;
 
-    cube.rotation.x += (targetY - cube.rotation.x) * ease;
-    cube.rotation.y += (targetX - cube.rotation.y) * ease;
-    cube.rotation.z += 0.01 * steps;
+    pullX += (clamp(targetX * 1.4, 0.7) - pullX) * pull;
+    pullY += (clamp(targetY, 0.5) - pullY) * pull;
+    cube.position.set(pullX + Math.sin(clock * 0.5) * 0.25, pullY + Math.sin(clock * 0.37) * 0.15, 0);
+    cube.rotation.set(0.45, 0.6 + clock * 0.35, 0);
 
-    drawCube(Date.now());
+    drawCube(1 - Math.exp(-9 * elapsed));
     frame = requestAnimationFrame(animate);
 }
 
@@ -98,8 +125,9 @@ function initCubeMotion() {
     function update() {
         cancelAnimationFrame(frame);
         if (reduced.matches) {
-            cube.rotation.set(0.4, 0.6, 0);
-            drawCube(0);
+            cube.position.set(0, 0, 0);
+            cube.rotation.set(0.45, 0.6, 0);
+            drawCube(1);
         } else if (onScreen) {
             lastFrame = performance.now();
             frame = requestAnimationFrame(animate);
@@ -113,7 +141,7 @@ function initCubeMotion() {
     reduced.addEventListener('change', update);
     window.addEventListener('resize', () => {
         onWindowResize();
-        if (reduced.matches) drawCube(0);
+        if (reduced.matches) drawCube(1);
     });
     update();
 }
