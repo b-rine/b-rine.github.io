@@ -106,6 +106,7 @@ function drawCube(ease) {
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const roomy = window.matchMedia('(min-width: 768px)');
 let frame = 0;
 let lastFrame = 0;
 let clock = 0;
@@ -114,8 +115,9 @@ let drawn = '';
 // Steps from wherever the cube is, so cube.js can hold it and let go.
 function moveCube(elapsed) {
     const ease = 1 - Math.exp(-5 * elapsed);
-    const x = clamp(targetX * 1.4, 0.7) + Math.sin(clock * 0.5) * 0.25;
-    const y = clamp(targetY, 0.5) + Math.sin(clock * 0.37) * 0.15;
+    const [reach, drift] = roomy.matches ? [[0.95, 0.8], [0.7, 0.35]] : [[0.7, 0.5], [0.25, 0.15]];
+    const x = clamp(targetX * 2 * reach[0], reach[0]) + Math.sin(clock * 0.5) * drift[0];
+    const y = clamp(targetY * 2 * reach[1], reach[1]) + Math.sin(clock * 0.37) * drift[1];
     clock += elapsed;
     cube.position.x += (x - cube.position.x) * ease;
     cube.position.y += (y - cube.position.y) * ease;
