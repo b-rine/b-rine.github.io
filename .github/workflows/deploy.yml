@@ -40,7 +40,7 @@ jobs:
             # GITHUB_TOKEN is scoped to this repo only, so private repos in the
             # list (e.g. barnes-hut) 404 here and are silently skipped rather
             # than failing the build.
-            pushed_at=$(gh api "repos/b-rine/$repo" --jq '.pushed_at' 2>/dev/null) || continue
+            pushed_at=$(gh api "repos/b-rine/$repo" --jq 'select(.archived | not) | .pushed_at' 2>/dev/null) || continue
             [ -n "$pushed_at" ] || continue
             entries+=("$pushed_at|$repo")
           done
