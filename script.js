@@ -105,13 +105,6 @@ function onWindowResize() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 }
 
-// Smooth scrolling for navigation (if you add navigation later)
-function smoothScroll(target) {
-    document.querySelector(target).scrollIntoView({
-        behavior: 'smooth'
-    });
-}
-
 // Initialize everything when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     try {
@@ -126,7 +119,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     initSectionFadeIn();
     initNavHighlight();
-    initHashLinkScrolling();
     initCardSpotlight();
     initRecentActivity();
 
@@ -189,20 +181,6 @@ function initCardSpotlight() {
     });
 }
 
-// Intercept in-page hash links and route them through the existing
-// smoothScroll() helper (nav, hero scroll cue, footer back-to-top, etc.)
-function initHashLinkScrolling() {
-    document.querySelectorAll('a[href^="#"]').forEach(link => {
-        const target = link.getAttribute('href');
-        if (target.length > 1 && document.querySelector(target)) {
-            link.addEventListener('click', function (e) {
-                e.preventDefault();
-                smoothScroll(target);
-            });
-        }
-    });
-}
-
 // Highlight the nav link for whichever section is currently at the top of
 // the viewport as the user scrolls.
 function initNavHighlight() {
@@ -222,30 +200,19 @@ function initNavHighlight() {
         });
     };
 
-    // The callback only receives entries whose intersection state just changed,
-    // not every observed section — so state has to be accumulated across calls
-    // rather than recomputed from a single batch, or the active link gets stuck
-    // on whichever section last happened to change.
-    const latestByTarget = new Map();
+    // The callback only receives entries that changed, so keep the full set.
+    const inView = new Set();
 
     const observer = new IntersectionObserver(function (entries) {
-        entries.forEach(entry => latestByTarget.set(entry.target, entry));
-
-        const visible = [...latestByTarget.values()].filter(entry => entry.isIntersecting);
-        if (visible.length === 0) {
-            // Nothing in the highlight band (e.g. still within the hero) —
-            // clear the active link rather than leaving a stale one lit.
-            setActive(null);
-            return;
-        }
-
-        const topmost = visible.reduce((a, b) =>
-            a.boundingClientRect.top < b.boundingClientRect.top ? a : b
-        );
-        setActive('#' + topmost.target.id);
+        entries.forEach(entry => inView[entry.isIntersecting ? 'add' : 'delete'](entry.target));
+        const topmost = [...inView].sort((a, b) =>
+            a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        setActive(topmost ? '#' + topmost.id : null);
     }, {
         threshold: 0,
-        rootMargin: '-64px 0px -60% 0px'
+        // One pixel more than the sections' scroll margin, or the section that
+        // ends where the target starts would still count as in view.
+        rootMargin: '-65px 0px -60% 0px'
     });
 
     sections.forEach(section => observer.observe(section));

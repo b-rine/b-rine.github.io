@@ -37,6 +37,12 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 
     <style>
+        @media (prefers-reduced-motion: no-preference) {
+            html {
+                scroll-behavior: smooth;
+            }
+        }
+
         /* Center a lone project box when it's alone in the last row of the 2-col grid */
         @media (min-width: 768px) {
             #projects .grid > div:nth-child(odd):last-child {
@@ -99,7 +105,7 @@
     </style>
 </head>
 
-<body class="font-inter leading-relaxed text-zinc-300 bg-neutral-950">
+<body id="top" class="font-inter leading-relaxed text-zinc-300 bg-neutral-950">
     <!-- Shared icon definitions -->
     <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
         <symbol id="icon-github" viewBox="0 0 20 20">
@@ -151,7 +157,7 @@
     </nav>
 
     <div class="max-w-4xl mx-auto px-8">
-        <header id="top"
+        <header
             class="relative min-h-[75vh] flex items-center justify-center md:justify-between border-b border-zinc-800 py-8">
             <div class="flex-1 max-w-lg text-center md:text-left relative md:static lg:relative">
                 <h1
