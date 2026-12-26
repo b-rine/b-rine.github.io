@@ -62,3 +62,12 @@ test('activity candidates include every featured project', () => {
     }
     assert.ok(repos.includes('barnes-hut'));
 });
+
+test('styles.css covers every class in use (npm run build regenerates it)', () => {
+    const html = fs.readFileSync('index.html', 'utf8');
+    const css = html + fs.readFileSync('styles.css', 'utf8').replace(/\\(.)/g, '$1');
+    const unstyled = ['group'];
+    const used = new Set([...html.matchAll(/class="([^"]+)"/g), ...fs.readFileSync('script.js', 'utf8').matchAll(/className = '([^']+)'/g)]
+        .flatMap(match => match[1].trim().split(/\s+/)));
+    for (const name of used) assert.ok(unstyled.includes(name) || css.includes('.' + name), name);
+});

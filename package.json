@@ -7,7 +7,7 @@
     "start": "python3 -m http.server 8000",
     "serve": "python3 -m http.server 8000",
     "dev": "python3 -m http.server 8000",
-    "build": "echo 'Static site - no build needed'",
+    "build": "npx tailwindcss@3.4.17 -i tailwind.css -o styles.css --minify",
     "deploy": "echo 'Deploy via GitHub Actions'",
     "test": "node test.js"
   },
@@ -23,15 +23,11 @@
   ],
   "author": "Brian",
   "license": "MIT",
-  "devDependencies": {},
-  "dependencies": {
-    "three": "^0.128.0"
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/b-rine/b-rine.github.io.git"
   },
-  "homepage": "https://b-rine.github.io",
+  "homepage": "https://nguyenbrian.dev",
   "browserslist": [
     "> 1%",
     "last 2 versions",
