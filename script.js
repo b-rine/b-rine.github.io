@@ -185,6 +185,7 @@ function initCubeMotion() {
 function onWindowResize() {
     const container = document.getElementById('threejs-container');
     if (!container.offsetWidth || !container.offsetHeight) return;
+    if (container.offsetWidth !== renderer.domElement.offsetWidth) box = null;
     camera.aspect = container.offsetWidth / container.offsetHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(container.offsetWidth, container.offsetHeight);
