@@ -34,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p data
-          repos=(ecommerce-stream giulia barnes-hut water-tracker visionnaire)
+          repos=(ecommerce-stream giulia barnes-hut water-tracker visionnaire veille)
           entries=()
           for repo in "${repos[@]}"; do
             # GITHUB_TOKEN is scoped to this repo only, so private repos in the
