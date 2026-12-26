@@ -84,6 +84,34 @@
             }
         }
 
+        @media print {
+            body, body * {
+                color: #000 !important;
+                background: none !important;
+            }
+
+            main > section.pre-fade {
+                opacity: 1;
+                transform: none;
+            }
+
+            nav, .scroll-cue, #threejs-container {
+                display: none !important;
+            }
+
+            header {
+                min-height: 0 !important;
+            }
+
+            .group {
+                break-inside: avoid;
+            }
+
+            h2, #projects > :first-child {
+                break-after: avoid;
+            }
+        }
+
         /* Cursor-following spotlight on project cards. JS sets --spot-x/--spot-y
            per mousemove; disabled entirely on touch and reduced-motion. */
         .card-spotlight {
