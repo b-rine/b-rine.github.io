@@ -25,14 +25,14 @@ module.exports = {
                 'tool-gstreamer': '#ed5c5a',
                 'tool-bazel': '#43a047',
                 'tool-hardware': '#e0e0e0',
-                // brand hues at 40% over zinc-400
+                // brand hues at 40% over zinc-400; cpp and mpi are pale, so set by hand
                 'tag-kafka': '#bfbfc6',
                 'tag-fastapi': '#61a8a6',
                 'tag-websocket': '#9499c9',
                 'tag-javascript': '#c1b886',
                 'tag-webgl': '#c77f92',
-                'tag-cpp': '#96a9c4',
-                'tag-mpi': '#929bb6',
+                'tag-cpp': '#7aa6d6',
+                'tag-mpi': '#8c96e0',
                 'tag-java': '#c7a375',
                 'tag-spring': '#73a081',
                 'tag-angular': '#c188a0',
