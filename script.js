@@ -97,53 +97,78 @@ function drawCube(ease) {
     tracker.style.height = `${box[3] - box[1]}px`;
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame = 0;
 let lastFrame = 0;
 let clock = 0;
-let pullX = 0, pullY = 0;
+let drawn = '';
 
-function animate(time) {
-    const elapsed = Math.min(time - lastFrame, 50) / 1000;
-    const pull = 1 - Math.exp(-5 * elapsed);
-    lastFrame = time;
+// Steps from wherever the cube is, so cube.js can hold it and let go.
+function moveCube(elapsed) {
+    const ease = 1 - Math.exp(-5 * elapsed);
+    const x = clamp(targetX * 1.4, 0.7) + Math.sin(clock * 0.5) * 0.25;
+    const y = clamp(targetY, 0.5) + Math.sin(clock * 0.37) * 0.15;
     clock += elapsed;
-
-    pullX += (clamp(targetX * 1.4, 0.7) - pullX) * pull;
-    pullY += (clamp(targetY, 0.5) - pullY) * pull;
-    cube.position.set(pullX + Math.sin(clock * 0.5) * 0.25, pullY + Math.sin(clock * 0.37) * 0.15, 0);
-    cube.rotation.set(0.45, 0.6 + clock * 0.35, 0);
-
-    drawCube(1 - Math.exp(-9 * elapsed));
-    frame = requestAnimationFrame(animate);
+    cube.position.x += (x - cube.position.x) * ease;
+    cube.position.y += (y - cube.position.y) * ease;
+    cube.rotation.x += (0.45 - cube.rotation.x) * ease;
+    cube.rotation.y += 0.35 * elapsed;
+    cube.rotation.z -= cube.rotation.z * ease;
 }
 
-// Animate only while the cube is on screen and motion is welcome.
-function initCubeMotion() {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let onScreen = true;
+function restCube() {
+    cube.position.set(0, 0, 0);
+    cube.rotation.set(0.45, 0.6, 0);
+}
 
-    function update() {
-        cancelAnimationFrame(frame);
-        if (reduced.matches) {
-            cube.position.set(0, 0, 0);
-            cube.rotation.set(0.45, 0.6, 0);
-            drawCube(1);
-        } else if (onScreen) {
-            lastFrame = performance.now();
-            frame = requestAnimationFrame(animate);
-        }
+function animate(time) {
+    frame = requestAnimationFrame(animate);
+    const elapsed = Math.min(time - lastFrame, 50) / 1000;
+    const head = window.cubeHead;
+    lastFrame = time;
+    if (head?.away) return;
+
+    const held = head?.pose();
+    if (!reducedMotion.matches) {
+        if (!held) moveCube(elapsed);
+        drawCube(1 - Math.exp(-9 * elapsed));
+        return;
     }
+    if (!held) restCube();
+    const look = head.state + head.eyes;
+    if (held || look !== drawn) drawCube(1);
+    drawn = look;
+}
 
+let onScreen = true;
+
+// Animate only while the cube is on screen and motion is welcome.
+function updateCubeMotion() {
+    cancelAnimationFrame(frame);
+    if (reducedMotion.matches && !window.cubeHead) {
+        restCube();
+        drawCube(1);
+    } else if (onScreen) {
+        lastFrame = performance.now();
+        frame = requestAnimationFrame(animate);
+    }
+}
+
+function initCubeMotion() {
+    cube.rotation.set(0.45, 0.6, 0);
     new IntersectionObserver(entries => {
         onScreen = entries[entries.length - 1].isIntersecting;
-        update();
+        updateCubeMotion();
     }).observe(document.getElementById('threejs-container'));
-    reduced.addEventListener('change', update);
+    reducedMotion.addEventListener('change', updateCubeMotion);
     window.addEventListener('resize', () => {
         onWindowResize();
-        if (reduced.matches) drawCube(1);
+        if (reducedMotion.matches) drawCube(1);
     });
-    update();
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+        if (reducedMotion.matches) drawCube(1);
+    });
+    updateCubeMotion();
 }
 
 // Handle window resize

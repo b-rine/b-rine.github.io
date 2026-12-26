@@ -69,3 +69,62 @@ test('every section prints', async ({ page }) => {
         await expect(page.locator(`#${id}`)).toHaveCSS('opacity', '1');
     }
 });
+
+const island = page => page.locator('iframe');
+const enter = async page => {
+    await page.locator('.nib-link').dispatchEvent('click');
+    await expect(page).toHaveURL(/#island$/);
+    await expect(page.locator('.nib-shield')).toHaveCount(0, { timeout: 15000 });
+};
+
+test('the island opens, shows its list and comes back', async ({ page }) => {
+    await page.goto('');
+    await enter(page);
+    const inside = island(page).contentFrame();
+    await inside.locator('#list').click();
+    await expect(inside.locator('dialog h3')).toHaveText(await page.locator('#projects h3').allTextContents().then(all => all.map(t => t.trim())));
+    await inside.getByRole('button', { name: 'Close' }).click();
+
+    const back = page.getByRole('button', { name: 'Back to normal site' });
+    await back.evaluate(button => { button.click(); button.click(); });
+    await expect(island(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/127\.0\.0\.1:8123\/$/);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('.tracker')).toBeVisible();
+});
+
+test('the island shows its photos, which are not served as pictures', async ({ page }) => {
+    const files = [];
+    page.on('response', async response => {
+        if (response.url().includes('/photos/')) files.push(response.body().then(body => body.subarray(1, 4).toString()));
+    });
+    await page.goto('');
+    await enter(page);
+    const inside = island(page).contentFrame();
+    await inside.locator('#list').click();
+    const photo = inside.locator('.sheet canvas').first();
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(() => photo.evaluate(c => c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3])).toBe(255);
+    const starts = await Promise.all(files);
+    expect(starts.length).toBeGreaterThan(0);
+    expect(starts).not.toContain('PNG');
+});
+
+test('nothing of the island loads until it is wanted', async ({ page }) => {
+    const asked = [];
+    page.on('request', request => asked.push(request.url()));
+    await page.goto('');
+    await page.waitForTimeout(1000);
+    expect(asked.filter(url => url.includes('/island/'))).toEqual([]);
+});
+
+test('enlarged text keeps the whole menu on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('');
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const link of await page.locator('nav a:visible').all()) {
+        const { x, width } = await link.boundingBox();
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + width).toBeLessThanOrEqual(390);
+    }
+});

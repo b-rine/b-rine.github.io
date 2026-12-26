@@ -25,6 +25,25 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Read which island to build
+        id: islet
+        run: echo "sha=$(cat islet.sha)" >> "$GITHUB_OUTPUT"
+
+      # islet is private: it is moved out of the folder that gets published.
+      - name: Fetch the island
+        uses: actions/checkout@v7
+        with:
+          repository: b-rine/islet
+          ref: ${{ steps.islet.outputs.sha }}
+          ssh-key: ${{ secrets.ISLET_KEY }}
+          path: islet
+          persist-credentials: false
+
+      - name: Build the island
+        run: |
+          mv islet "$RUNNER_TEMP/islet"
+          ./build-island.sh "$RUNNER_TEMP/islet"
+
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps ${{ matrix.browser }}

@@ -17,7 +17,7 @@ function loadPage() {
         querySelectorAll: () => [],
         getElementById: id => ({ 'current-year': year, 'threejs-container': container })[id]
     };
-    const page = { document, window: { innerWidth: 768, addEventListener: document.addEventListener } };
+    const page = { document, window: { innerWidth: 768, addEventListener: document.addEventListener, matchMedia: () => ({ matches: false }) } };
     vm.runInNewContext(fs.readFileSync('script.js', 'utf8'), page);
     return { page, listeners, year, start: listeners.DOMContentLoaded.handler };
 }

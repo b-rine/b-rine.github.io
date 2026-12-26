@@ -57,14 +57,46 @@ jobs:
           echo "Wrote data/github-activity.json:"
           cat data/github-activity.json
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Read which island to build
+        id: islet
+        run: echo "sha=$(cat islet.sha)" >> "$GITHUB_OUTPUT"
+
+      # islet is private: it is moved out of the folder that gets published.
+      - name: Fetch the island
+        uses: actions/checkout@v7
+        with:
+          repository: b-rine/islet
+          ref: ${{ steps.islet.outputs.sha }}
+          ssh-key: ${{ secrets.ISLET_KEY }}
+          path: islet
+          persist-credentials: false
+
+      - name: Build the island
+        run: |
+          mv islet "$RUNNER_TEMP/islet"
+          ./build-island.sh "$RUNNER_TEMP/islet"
+
       # Cloudflare caches these for 4 hours, so their URLs change with their contents.
+      # cube.js holds the island's URLs, so it comes after them.
       - name: Version script and stylesheet URLs
         run: |
-          for file in script.js styles.css; do
-            hash=$(sha256sum "$file" | cut -c1-12)
-            sed -i "s#\./$file\"#./$file?v=$hash\"#" index.html
-            grep -q "$file?v=$hash\"" index.html
-          done
+          version() {
+            local path=$1 name=${1##*/} hash file
+            hash=$(sha256sum "$path" | cut -c1-12)
+            for file in "${@:2}"; do
+              sed -i -E "s#(['\"/])$name(['\"])#\\1$name?v=$hash\\2#" "$file"
+              grep -q "$name?v=$hash" "$file"
+            done
+          }
+          version island/island.js island/index.html cube.js
+          version island/island.css island/index.html cube.js
+          version cube.js index.html
+          version script.js index.html
+          version styles.css index.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
