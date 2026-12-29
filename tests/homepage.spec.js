@@ -38,7 +38,7 @@ test('the box follows the cube and stays off the name', async ({ page }) => {
 
 test('the box is right when the page starts hidden', async ({ page }) => {
     await page.route('**/frame', route => route.fulfill({
-        contentType: 'text/html', body: '<iframe src="/" style="display:none;width:390px;height:700px"></iframe>'
+        contentType: 'text/html', body: '<meta name="viewport" content="width=device-width, initial-scale=1"><iframe src="/" style="display:none;width:390px;height:700px"></iframe>'
     }));
     await page.goto('frame');
     await page.waitForTimeout(1000);
